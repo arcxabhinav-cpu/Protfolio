@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Anusha's Birthday Hub 🪷</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;600;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #ff477e;
+            --secondary: #ff85a1;
+            --bg: #0f0c29;
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text: #ffffff;
+            --flourish: #ff004c;
+        }
+
+        /* Aura Themes */
+        body.aura-midnight { --primary: #7d5fff; --bg: #050510; }
+        body.aura-gold { --primary: #f1c40f; --bg: #1a1a00; }
+        body.aura-ocean { --primary: #00d2ff; --bg: #000c14; }
+        body.aura-forest { --primary: #2ecc71; --bg: #0a1a0a; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+            transition: background 1.5s ease;
+        }
+
+        #bg-canvas { position: fixed; top: 0; left: 0; z-index: -1; pointer-events: none; }
+        
+        .falling-lotus {
+            position: fixed; top: -10%; z-index: -1;
+            font-size: 1.5rem; pointer-events: none;
+            filter: drop-shadow(0 0 10px var(--flourish));
+            animation: fall linear infinite;
+        }
+        @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+
+        .page {
+            position: absolute; width: 100%; height: 100%;
+            display: none; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 20px; text-align: center;
+        }
+        .page.active { display: flex; animation: fadeIn 0.8s ease; }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px; padding: 2rem 1.5rem;
+            max-width: 420px; width: 100%;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+        }
+
+        /* Identity Lock Styles */
+        #pass-view {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.2rem; margin: 15px 0; letter-spacing: 6px;
+            color: #fff; text-shadow: 0 0 15px var(--primary);
+            animation: textPulse 2s infinite alternate;
+        }
+        @keyframes textPulse { from { transform: scale(0.98); } to { transform: scale(1.02); } }
+
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .key {
+            width: 65px; height: 65px; background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; font-weight: 600; cursor: pointer; transition: 0.3s;
+        }
+        .key:active { transform: scale(0.85); background: var(--primary); }
+        .key-go { grid-column: span 2; width: 100% !important; background: var(--primary); }
+
+        /* Aura Picker Styles */
+        .aura-picker {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; display: flex; gap: 10px; background: rgba(0,0,0,0.5);
+            padding: 10px; border-radius: 40px; align-items: center;
+        }
+        .aura-dot { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; transition: 0.3s; }
+        .auto-btn { font-size: 1.2rem; cursor: pointer; margin-left: 5px; filter: grayscale(1); transition: 0.3s; }
+        .auto-btn.active { filter: grayscale(0); transform: scale(1.2); }
+
+        /* General UI */
+        .btn { background: var(--primary); color: white; border: none; padding: 14px 32px; border-radius: 50px; font-weight: 700; cursor: pointer; margin-top: 15px; }
+        #cake { font-size: 6rem; cursor: pointer; animation: float 3s infinite; display: inline-block; }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-15px); } }
+
+        .gift-galaxy { height: 280px; width: 100%; position: relative; margin: 15px 0; }
+        .gift-box { position: absolute; width: 60px; height: 60px; background: var(--glass); border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; cursor: pointer; border: 1px solid var(--glass-border); animation: float 4s infinite; }
+
+        /* Game UI */
+        #game-area { 
+            display: none; position: relative; height: 280px; width: 100%; 
+            background: rgba(0,0,0,0.4); border-radius: 25px; 
+            overflow: hidden; margin: 15px 0; border: 2px solid var(--glass-border); 
+            touch-action: none;
+        }
+        .game-target { position: absolute; cursor: pointer; font-size: 2.8rem; filter: drop-shadow(0 0 10px var(--primary)); transition: transform 0.1s; }
+        
+        .msg-stack { position: relative; height: 160px; margin: 20px 0; width: 100%; cursor: pointer; }
+        .msg-card { position: absolute; width: 100%; height: 100%; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 20px; display: flex; align-items: center; justify-content: center; opacity: 0; transition: 0.5s; border-left: 5px solid var(--primary); }
+        .msg-card.active-msg { opacity: 1; z-index: 10; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<audio id="bgMusic" loop><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3" type="audio/mpeg"></audio>
+
+<div class="aura-picker">
+    <div class="aura-dot" style="background:#ff477e" onclick="manualAura('pink')"></div>
+    <div class="aura-dot" style="background:#7d5fff" onclick="manualAura('midnight')"></div>
+    <div class="aura-dot" style="background:#f1c40f" onclick="manualAura('gold')"></div>
+    <div class="aura-dot" style="background:#00d2ff" onclick="manualAura('ocean')"></div>
+    <div class="aura-dot" style="background:#2ecc71" onclick="manualAura('forest')"></div>
+    <div id="autoIcon" class="auto-btn active" onclick="toggleAuto()" title="Auto Cycle">🎡</div>
+</div>
+
+<div id="p1" class="page active">
+    <div class="glass-card">
+        <div style="font-size: 5rem;">🪷</div>
+        <h1>Hi Anusha...</h1>
+        <p>Your 17th birthday experience awaits.</p>
+        <button class="btn" onclick="initApp()">Enter Hub ✨</button>
+    </div>
+</div>
+
+<div id="p2" class="page">
+    <div class="glass-card">
+        <h2 style="font-family: 'Playfair Display';">Security Check</h2>
+        <div id="pass-view">______</div>
+        <div class="keypad">
+            <div class="key" onclick="addChar('A')">A</div><div class="key" onclick="addChar('N')">N</div><div class="key" onclick="addChar('U')">U</div>
+            <div class="key" onclick="addChar('S')">S</div><div class="key" onclick="addChar('H')">H</div><div class="key" onclick="addChar('A')">A</div>
+            <div class="key" style="color:#ff8a8a" onclick="clr()">CLR</div>
+            <div class="key key-go" onclick="go()">UNLOCK 🔓</div>
+        </div>
+    </div>
+</div>
+
+<div id="p3" class="page">
+    <div class="glass-card">
+        <h3>Sweet 17</h3>
+        <p>Days of blooming: <span id="days" style="color:var(--primary); font-weight:800;">0</span></p>
+        <div id="cake" onclick="cut()">🎂</div>
+        <p style="font-size: 0.8rem; opacity: 0.6; margin-top:10px;">(Tap to cut cake)</p>
+    </div>
+</div>
+
+<div id="p4" class="page">
+    <div class="glass-card">
+        <h2>For Anusha 🪷</h2>
+        <div id="tw" style="text-align: left; min-height: 120px; line-height: 1.6;"></div>
+        <button class="btn" id="nextBtn" style="display:none" onclick="nav(5)">View Gifts 🎁</button>
+    </div>
+</div>
+
+<div id="p5" class="page">
+    <div class="glass-card">
+        <h2>Treasures</h2>
+        <div class="gift-galaxy">
+            <div class="gift-box" style="top:5%; left:10%;" onclick="pop('🎁 GIFT: A Magical Year Ahead!')">🎁</div>
+            <div class="gift-box" style="top:25%; right:15%;" onclick="pop('🪷 SYMBOL: Your Grace & Beauty')">🪷</div>
+            <div class="gift-box" style="bottom:15%; left:40%;" onclick="pop('✨ WISH: Happy 17th Anusha!')">✨</div>
+        </div>
+        <button class="btn" onclick="nav(6)">Play Game 💌</button>
+    </div>
+</div>
+
+<div id="p6" class="page">
+    <div class="glass-card">
+        <h3>Birthday Catch</h3>
+        <div id="game-area">
+            <div style="position:absolute; top:10px; left:15px; font-weight:bold;" id="gs">Score: 0</div>
+            <div style="position:absolute; top:10px; right:15px; color:var(--primary); font-weight:bold;" id="gt">30s</div>
+        </div>
+        <div id="msg-section">
+            <div class="msg-stack" onclick="cycleMsgs()">
+                <div class="msg-card active-msg" id="m1">"You are the best, Anusha! ✨"</div>
+                <div class="msg-card" id="m2">"Enjoy every moment of being 17! 🌸"</div>
+            </div>
+        </div>
+        <button class="btn" id="start-btn" onclick="runGame()">Start Game 🎮</button>
+    </div>
+</div>
+
+<div id="modal" style="position:fixed; top:50%; left:50%; transform:translate(-50%, -50%) scale(0); width:85%; background:rgba(0,0,0,0.95); border:2px solid var(--primary); border-radius:25px; padding:25px; z-index:2000; transition:0.3s; text-align:center;">
+    <div id="modal-body" style="color:white; margin-bottom:15px;"></div>
+    <button class="btn" onclick="closeModal()">Close</button>
+</div>
+
+<script>
+    let currentPass = "";
+    let autoInterval = null;
+    const themes = ['pink', 'midnight', 'gold', 'ocean', 'forest'];
+    let themeIdx = 0;
+    const music = document.getElementById('bgMusic');
+
+    // Aura Automation
+    function startAuto() {
+        if(autoInterval) return;
+        document.getElementById('autoIcon').classList.add('active');
+        autoInterval = setInterval(() => {
+            themeIdx = (themeIdx + 1) % themes.length;
+            setAura(themes[themeIdx], false);
+        }, 3000);
+    }
+    function stopAuto() { clearInterval(autoInterval); autoInterval = null; document.getElementById('autoIcon').classList.remove('active'); }
+    function toggleAuto() { if(autoInterval) stopAuto(); else startAuto(); }
+    function manualAura(color) { stopAuto(); setAura(color, true); }
+    function setAura(a, confettiActive) {
+        document.body.className = 'aura-' + a;
+        if(confettiActive) confetti({ colors: [getComputedStyle(document.documentElement).getPropertyValue('--primary')] });
+    }
+
+    // Flourish Effect (Continuous Red Flowers)
+    function createFlourish() {
+        const f = document.createElement('div');
+        f.className = 'falling-lotus';
+        f.innerHTML = Math.random() > 0.5 ? "🌸" : "🪷";
+        f.style.left = Math.random() * 100 + "vw";
+        f.style.color = "var(--flourish)";
+        f.style.animationDuration = (Math.random() * 2 + 3) + "s";
+        document.body.appendChild(f);
+        setTimeout(() => f.remove(), 5000);
+    }
+    setInterval(createFlourish, 400);
+
+    // General Nav
+    function initApp() { music.play().catch(e=>{}); startAuto(); nav(2); }
+    function nav(n) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('p'+n).classList.add('active');
+        if(n===3) startCounter();
+        if(n===4) startType();
+    }
+
+    // Keypad Logic
+    function addChar(c) { if(currentPass.length < 6) currentPass += c; document.getElementById('pass-view').innerText = currentPass.padEnd(6, '_'); }
+    function clr() { currentPass = ""; document.getElementById('pass-view').innerText = "______"; }
+    function go() { if(currentPass === "ANUSHA") { confetti(); nav(3); } else { alert("Try again, Anusha!"); clr(); } }
+
+    // Cake & Counter
+    function startCounter() {
+        let target = Math.ceil(Math.abs(new Date() - new Date('2009-01-05')) / 86400000);
+        let cur = 0;
+        let it = setInterval(() => {
+            cur += 150;
+            if(cur >= target) { document.getElementById('days').innerText = target; clearInterval(it); }
+            else document.getElementById('days').innerText = cur;
+        }, 30);
+    }
+    function cut() { document.getElementById('cake').innerText = "🍰"; confetti(); setTimeout(()=>nav(4), 1000); }
+
+    // Typing Effect
+    function startType() {
+        let t = "Anusha, since 2009, you have been blooming with grace. Happy 17th Birthday! May your day be as pure and bright as a lotus.";
+        let i = 0; let tw = document.getElementById('tw'); tw.innerHTML = "";
+        function type() { if(i < t.length) { tw.innerHTML += t.charAt(i++); setTimeout(type, 35); } else { document.getElementById('nextBtn').style.display = 'block'; } }
+        type();
+    }
+
+    // Gifts & Modal
+    function pop(c) { document.getElementById('modal-body').innerHTML = c; document.getElementById('modal').style.transform = 'translate(-50%, -50%) scale(1)'; }
+    function closeModal() { document.getElementById('modal').style.transform = 'translate(-50%, -50%) scale(0)'; }
+
+    // Game Engine
+    let score = 0, gActive = false, timer = 30;
+    const area = document.getElementById('game-area');
+    function runGame() {
+        score = 0; timer = 30; gActive = true;
+        document.getElementById('gs').innerText = "Score: 0";
+        document.getElementById('start-btn').style.display = 'none';
+        document.getElementById('msg-section').style.display = 'none';
+        area.style.display = 'block';
+        let cd = setInterval(() => {
+            timer--; document.getElementById('gt').innerText = timer + "s";
+            if(timer <= 0) { clearInterval(cd); gActive = false; endGame(); }
+        }, 1000);
+        spawn();
+    }
+    function spawn() {
+        if(!gActive) return;
+        const b = document.createElement('div');
+        b.className = 'game-target'; b.innerHTML = "🪷";
+        b.style.left = Math.random() * 85 + "%"; b.style.top = "110%";
+        area.appendChild(b);
+        let pos = 110;
+        let move = setInterval(() => {
+            pos -= 1.2; b.style.top = pos + "%";
+            if(pos < -20 || !gActive) { clearInterval(move); b.remove(); if(gActive) spawn(); }
+        }, 16);
+        b.addEventListener('pointerdown', () => { score++; document.getElementById('gs').innerText = "Score: " + score; b.remove(); clearInterval(move); spawn(); });
+    }
+    function endGame() {
+        area.style.display = 'none';
+        document.getElementById('msg-section').style.display = 'block';
+        document.getElementById('start-btn').style.display = 'inline-block';
+        pop("🌸 <b>Game Over!</b><br>You collected " + score + " blossoms! But Anusha, you are the real winner today.");
+    }
+
+    function cycleMsgs() {
+        const m1 = document.getElementById('m1'), m2 = document.getElementById('m2');
+        m1.classList.toggle('active-msg'); m2.classList.toggle('active-msg');
+    }
+
+    // Background Dust
+    const canv = document.getElementById('bg-canvas'), ctx = canv.getContext('2d');
+    canv.width = window.innerWidth; canv.height = window.innerHeight;
+    function draw() { 
+        ctx.clearRect(0,0,canv.width,canv.height); 
+        ctx.fillStyle = "#ff004c"; ctx.globalAlpha = 0.1;
+        for(let i=0; i<25; i++) { ctx.beginPath(); ctx.arc(Math.random()*canv.width, Math.random()*canv.height, 1.5, 0, Math.PI*2); ctx.fill(); }
+        requestAnimationFrame(draw);
+    }
+    draw();
+</script>
+</body>
+</html>
